@@ -1,0 +1,13 @@
+{
+  "data_root": "/scratch/kalidas_7/wm_data/dream_cart",
+  "checkpoint_dir": "checkpoints/vae",
+  "latent_dim": 64,
+  "batch_size": 512,
+  "epochs": 5,
+  "learning_rate": 0.0003,
+  "weight_decay": 1e-05,
+  "beta": 0.0001,
+  "num_workers": 4,
+  "seed": 7,
+  "device": "auto"
+}

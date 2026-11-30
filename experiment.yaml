@@ -1,0 +1,72 @@
+# First reproducible Dream Cart experiment.
+# Keep this deliberately small and stable before trying recurrent models,
+# multi-step losses, or larger planners.
+
+experiment:
+  name: dream_cart_v1_first_run
+  seed: 7
+  device: auto
+
+environment:
+  id: CartPole-v1
+  render_mode: rgb_array
+  image_size: [64, 64]
+  channels: 3
+  action_count: 2
+  max_episode_steps: 200
+
+data:
+  target_transitions: 100000
+  minimum_episodes: 500
+  collection_policy: random
+  split_by: episode
+  split:
+    train: 0.80
+    validation: 0.10
+    test: 0.10
+  normalize_pixels: true
+  store_terminal_transitions: true
+
+autoencoder:
+  latent_dim: 64
+  loss: mse
+  batch_size: 128
+  epochs: 50
+  learning_rate: 0.0003
+  weight_decay: 0.00001
+  num_workers: 4
+  early_stopping_patience: 8
+
+dynamics:
+  input_dim: 66  # latent_dim (64) + one-hot action_dim (2)
+  hidden_dims: [256, 256]
+  output_dim: 64
+  action_encoding: one_hot
+  target: next_latent_from_frozen_encoder
+  loss: mse
+  batch_size: 256
+  epochs: 50
+  learning_rate: 0.0003
+  weight_decay: 0.00001
+  early_stopping_patience: 8
+  imagined_frame_loss_weight: 0.0
+
+planner:
+  type: random_shooting
+  horizon: 15
+  candidates: 256
+  replan_every_step: true
+  execute_actions: 1
+
+cem:
+  enabled: false
+  population: 256
+  elite_count: 32
+  iterations: 4
+
+evaluation:
+  test_episodes: 100
+  rollout_horizons: [1, 5, 15]
+  baselines: [random, persistence_latent]
+  save_video: true
+  save_predictions: true

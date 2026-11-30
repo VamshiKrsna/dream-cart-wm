@@ -131,7 +131,7 @@ def main():
         weight_decay=args.weight_decay,
     )
 
-    best_val = float("inf")
+    best_val_recon = float("inf")
     history = []
     for epoch in range(1, args.epochs + 1):
         kl_scale = min(1.0, epoch / max(args.kl_warmup_epochs, 1))
@@ -153,8 +153,8 @@ def main():
             f"val_kl={val_metrics['kl']:.4f} val_free_kl={val_metrics['free_kl']:.4f} "
             f"beta={effective_beta:.3f}"
         )
-        if val_metrics["loss"] < best_val:
-            best_val = val_metrics["loss"]
+        if val_metrics["recon_mse"] < best_val_recon:
+            best_val_recon = val_metrics["recon_mse"]
             torch.save(
                 {
                     "encoder": encoder.state_dict(),
@@ -170,9 +170,24 @@ def main():
                 },
                 args.checkpoint_dir / "best.pt",
             )
+    torch.save(
+        {
+            "encoder": encoder.state_dict(),
+            "decoder": decoder.state_dict(),
+            "latent_dim": args.latent_dim,
+            "epoch": args.epochs,
+            "beta": args.beta,
+            "free_bits": args.free_bits,
+            "kl_warmup_epochs": args.kl_warmup_epochs,
+            "val_loss": val_metrics["loss"],
+            "val_recon_mse": val_metrics["recon_mse"],
+            "val_kl": val_metrics["kl"],
+        },
+        args.checkpoint_dir / "last.pt",
+    )
     (args.checkpoint_dir / "history.json").write_text(json.dumps(history, indent=2) + "\n")
     (args.checkpoint_dir / "run_config.json").write_text(json.dumps(vars(args), default=str, indent=2) + "\n")
-    print(f"best_val_loss={best_val:.6f} checkpoint={args.checkpoint_dir / 'best.pt'}")
+    print(f"best_val_recon_mse={best_val_recon:.6f} checkpoint={args.checkpoint_dir / 'best.pt'}")
 
 
 if __name__ == "__main__":
